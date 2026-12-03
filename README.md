@@ -48,7 +48,7 @@ With the skill loaded, ask the agent to do it — it knows the install script, t
 bash scripts/install.sh
 ```
 
-Homebrew, AUR, and `.deb` builds: see the [install docs](https://lightpanda.io/docs/run-locally/installation/package-managers).
+Homebrew, AUR, and APT installs: see the [install docs](https://lightpanda.io/docs/run-locally/installation/package-managers).
 
 ### MCP server (optional)
 
