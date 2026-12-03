@@ -44,7 +44,7 @@ The script installs the latest release; set `LIGHTPANDA_VERSION=nightly` (or a r
 See [package manager installs](https://lightpanda.io/docs/run-locally/installation/package-managers):
 - **Homebrew** (macOS/Linux): `brew install lightpanda-io/browser/lightpanda` (or `lightpanda-io/browser/lightpanda-nightly` to track nightly)
 - **AUR** (Arch Linux): `yay -S lightpanda-bin` (or `lightpanda-nightly-bin` to track nightly)
-- **Debian/Ubuntu** (0.3.0+): `.deb` package from each [tagged release](https://github.com/lightpanda-io/browser/releases)
+- **Debian/Ubuntu**: [APT repository](https://github.com/lightpanda-io/browser-apt). As root, download `https://apt.lightpanda.io/lightpanda.asc` into `/etc/apt/keyrings/` and `https://apt.lightpanda.io/lightpanda.sources` into `/etc/apt/sources.list.d/`, then `apt-get update && apt-get install -y lightpanda`
 
 These pin to a stable release unless you explicitly opt into a nightly variant.
 
