@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "Linux and macOS only (Windows via WSL2). Installs its own binary via scripts/install.sh — not run automatically by the plugin installer, so run it once before first use."
 allowed-tools: Bash(bash ${CLAUDE_SKILL_DIR}/scripts/install.sh), Bash(command -v lightpanda), Bash(lightpanda *)
 metadata:
-  version: "2.1.7"
+  version: "2.1.8"
   author: Lightpanda
   source: "https://github.com/lightpanda-io/agent-skill"
   homepage: "https://github.com/lightpanda-io/agent-skill"
@@ -52,16 +52,23 @@ These pin to a stable release unless you explicitly opt into a nightly variant.
 
 Linux amd64/arm64: `docker run -d --name lightpanda -p 127.0.0.1:9222:9222 lightpanda/browser:latest` starts the CDP server on port 9222 ([Docker install](https://lightpanda.io/docs/run-locally/installation/docker)).
 
-### Python and Node.js packages
+### Node.js package
 
-- **Python** (3.10+): `pip install lightpanda` bundles the browser. Session methods are the MCP tools in snake_case ([Python guide](https://lightpanda.io/docs/guides/use-python)):
-  ```python
-  from lightpanda import Browser
-  with Browser() as b:
-      page = b.new_session()
-      page.goto(url="https://example.com")
-  ```
-- **Node.js** (22+): `npm install @lightpanda/browser && npx @lightpanda/browser install` (the second step downloads the binary and is required). `lightpanda.serve({ host, port })` starts a CDP server and `lightpanda.fetch(url, options)` fetches a page ([package README](https://www.npmjs.com/package/@lightpanda/browser)).
+Node.js 22.23.4+: `npm install @lightpanda/browser` bundles the browser ([package README](https://www.npmjs.com/package/@lightpanda/browser)). Three ways to use it:
+
+- `CDPServer.launch()` starts a CDP server for Puppeteer or Playwright. Connect them to its `wsEndpoint`. Pass other `serve` flags in `args`: `CDPServer.launch({ args: ['--obey-robots'] })`.
+- `Browser.launch()` exposes the browser tools (`goto`, `markdown`, `extract`, ...) as typed session methods.
+- `lightpanda.fetch(url, options)` fetches a page.
+
+### Python package
+
+Python 3.10+: `pip install lightpanda` bundles the browser. Session methods are the MCP tools in snake_case ([Python guide](https://lightpanda.io/docs/guides/use-python)):
+```python
+from lightpanda import Browser
+with Browser() as b:
+    page = b.new_session()
+    page.goto(url="https://example.com")
+```
 
 ### No install at all
 
