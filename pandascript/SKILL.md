@@ -36,14 +36,14 @@ The script runs in its **own V8 context** — neither the page nor Node.js:
 | `page.screenshot([{ path, selector, fullPage, mode, strip, url, timeout }])` | `path` is required: writes a PNG of the text layout. `mode`: one of `"reader"`, `"layout"`. |
 | `await page.evaluate(script[, { url, timeout, save }])` | **Async — must be `await`ed.** Page-side JS escape hatch; resolves to text (JSON for objects/arrays). Several under one `Promise.all` wait on their page-side fetches and timers at the same time. |
 | `page.extract(schema)` | The only primitive returning a real JS value (object/array). The schema is its only argument. See schema below. |
-| `page.click(selector)` |  |
+| `page.click(selector[, { waitForPopup }])` |  |
 | `page.fill(selector, value)` |  |
 | `page.scroll([{ selector, x, y }])` |  |
-| `page.waitForSelector(selector[, { timeout }])` | `waitFor*` default timeout 5000 ms. |
+| `page.waitForSelector(selector[, { timeout }])` | `waitFor*` default timeout 5000 ms, or 15000 ms for `waitForSelector`/`waitForScript` before `load`. |
 | `page.waitForScript(script[, { timeout }])` | Re-evaluates page JS until truthy. |
 | `page.waitForState(state[, { timeout }])` | `state`: one of `"load"`, `"domcontentloaded"`, `"networkalmostidle"`, `"networkidle"`, `"settled"`, `"done"`. |
 | `page.hover(selector)` |  |
-| `page.press(selector, key)` | Selector first! `page.press("Enter")` binds "Enter" to `selector` and fails — use `page.press(null, "Enter")` or `page.press({ key: "Enter" })`. |
+| `page.press(selector, key[, { waitForPopup }])` | Selector first! `page.press("Enter")` binds "Enter" to `selector` and fails — use `page.press(null, "Enter")` or `page.press({ key: "Enter" })`. |
 | `page.selectOption(selector, value)` |  |
 | `page.setChecked(selector[, checked])` | `checked` defaults to `true`. |
 | `page.getCookies([{ url, all }])` | Returns an array of cookie objects for the page's host, HttpOnly ones included; `[]` when none match. |
@@ -57,11 +57,13 @@ Options (the trailing `{ … }` object; every option may be omitted):
 
 - `goto`: `timeout` — Optional timeout in milliseconds. Defaults to 10000. `waitUntil` — Event that completes the navigation. Defaults to 'load'. Prefer 'domcontentloaded' followed by waitForSelector on pages whose late scripts (ads) hold 'load' back. Avoid 'done' (full quiescence): on pages with constant background activity it is the slowest choice and can run to the timeout.
 - `screenshot`: `path` — Optional relative path (no '..' segments) to write the PNG to. Created or overwritten. Without it the image is returned inline, which needs a client that can display images. `selector` — Optional CSS selector. When set, render only that element. `fullPage` — Render the whole content height instead of one viewport. Defaults to false. `mode` — Optional. `reader` (default): the text in one readable column. `layout`: boxes where the page's layout places them. `strip` — Optional. Omit element groups from the render; same groups as the html tool's strip (`js`, `css`, `ui`, `invisible`, `shell`, `clutter`). `url` — Optional URL to navigate to before rendering. An empty string is treated as omitted. `timeout` — Optional timeout in milliseconds. Defaults to 10000.
-- `evaluate`: `url` — Optional URL to navigate to before evaluating. An empty string is treated as omitted. `timeout` — Optional timeout in milliseconds. Defaults to 10000. `save` — Optional bridge-store key. The evaluate's return value is stored under this name and re-exposed as `lp.<name>` to subsequent evaluates. Objects, arrays, and strings are serialized automatically — no JSON.stringify needed.
+- `evaluate`: `url` — Optional URL to navigate to before evaluating. An empty string is treated as omitted. `timeout` — Optional timeout in milliseconds for the navigation to `url`; it does not bound the script. Defaults to 10000. `save` — Optional bridge-store key. The evaluate's return value is stored under this name and re-exposed as `lp.<name>` to subsequent evaluates. Objects, arrays, and strings are serialized automatically — no JSON.stringify needed.
+- `click`: `waitForPopup` — Set false only on known pages where delayed popups can be ignored. Synchronous popups are still followed.
 - `scroll`: `selector` — Optional: CSS selector of the element to scroll. Preferred over backendNodeId. If the element is not itself a scroll container, its nearest scrollable ancestor is scrolled instead. `x` — Optional: The horizontal scroll offset. `y` — Optional: The vertical scroll offset.
 - `waitForSelector`: `timeout` — Optional timeout in milliseconds. Defaults to 5000, or 15000 when the page has not reached 'load' yet.
 - `waitForScript`: `timeout` — Optional timeout in milliseconds. Defaults to 5000, or 15000 when the page has not reached 'load' yet.
 - `waitForState`: `timeout` — Optional timeout in milliseconds. Defaults to 5000.
+- `press`: `waitForPopup` — Set false only on known pages where delayed popups can be ignored. Synchronous popups are still followed.
 - `getCookies`: `url` — Restrict output to cookies matching this URL's host. Defaults to the current page. An empty string is treated as omitted. `all` — If true, dump every cookie regardless of host. Overrides `url`.
 - `download`: `url` — Absolute http(s) URL to fetch. `path` — Relative path (no '..' segments) to save the response body to. Created or overwritten. The response reports the absolute location.
 - `callPageTool`: `name` — Tool name, as `pageTools` lists it. `arguments` — Optional. The tool's input, matching its `inputSchema`. Defaults to {}.
@@ -140,7 +142,7 @@ const { stories } = page.extract({
 | `extract is not defined` (or click/fill/…) | These are methods on the page object, not globals → `const page = new Page(); await page.goto(url); page.extract(...)` |
 | `Page must be called with new` | `Page(...)` called without `new` → `const page = new Page();` |
 | `page is not navigated or has been closed` | A method on a fresh `new Page()` (or a closed page) → `await page.goto(url)` first |
-| `page handle is no longer valid` | Used a page after a later `goto` on the **same** page replaced it → read it before navigating away. Sibling pages from other `new Page()` calls stay valid. |
+| `page handle is no longer valid` | A `goto` on the **same** page closed it and has not succeeded: still in flight (not awaited), failed, or timed out → `await page.goto(...)` before using it (a successful `goto` rebinds the handle). Sibling pages from other `new Page()` calls stay valid. |
 | `document is not defined` | DOM API in script context → use `page.extract` or `page.evaluate` |
 | `[object Promise]` where an evaluate result should be | `page.evaluate` is async → `await page.evaluate(...)` |
 | `require is not defined` | Not Node.js |

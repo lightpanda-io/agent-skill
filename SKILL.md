@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "Linux and macOS only (Windows via WSL2). Installs its own binary via scripts/install.sh — not run automatically by the plugin installer, so run it once before first use."
 allowed-tools: Bash(bash ${CLAUDE_SKILL_DIR}/scripts/install.sh), Bash(command -v lightpanda), Bash(lightpanda *)
 metadata:
-  version: "2.1.8"
+  version: "2.1.9"
   author: Lightpanda
   source: "https://github.com/lightpanda-io/agent-skill"
   homepage: "https://github.com/lightpanda-io/agent-skill"
@@ -155,7 +155,7 @@ A `url` already loaded (current or originally requested) is read without reloadi
 - `acceptCookies` — Dismiss the cookie consent banner (`prefer`: `accept` or `reject`), check it went, and return JSON with the controls clicked
 - `login` — Sign in with `$LP_*` placeholders as credentials; fills, submits, checks whether it worked, and returns JSON with the selectors used
 
-An action that opens a new window, e.g. a `target=_blank` click, adds "Opened a new window; tools now act on it." to its result. A window opened later, after a fetch or a timer, does not become current: switch to it with the `popups` tool (State and debugging below).
+An action that opens a new window, e.g. a `target=_blank` click, adds "Opened a new window; tools now act on it." to its result. `click` and `press` also wait up to a second for a window opened after a fetch or a timer, and follow it the same way. A window opened later does not become current: switch to it with the `popups` tool (State and debugging below).
 
 `classify`, `acceptCookies` and `login` ask a decision model. `acceptCookies` and `login` skip it when given the selectors an earlier call returned, so a recorded script replays with no model call. The model needs `TYPESAFE_API_KEY`, or `GOOGLE_API_KEY`/`GEMINI_API_KEY` with `LIGHTPANDA_DECISION_PROVIDER=gemini`. Without a key, a call that asks it fails with "<tool>: no decision model key is set; set TYPESAFE_API_KEY, or GOOGLE_API_KEY/GEMINI_API_KEY with LIGHTPANDA_DECISION_PROVIDER=gemini". Agent mode falls back to its chat model.
 
@@ -228,7 +228,7 @@ lightpanda fetch --dump markdown --wait-until networkidle https://example.com
 - `--dump-selector`: Dump only the first element matching a CSS selector; fails if nothing matches
 - `--dump-max-bytes`: Soft cap on the dumped `html` or `markdown`; a `[truncated]` marker is appended
 - `--json` — Print fetch status as JSON instead of/alongside the dump; required when fetching multiple URLs
-- `--markdown-alternate`: with `--dump markdown`, when the page links a markdown version of itself (`<link rel="alternate" type="text/markdown">`), dump that file instead of converting the page. Falls back to converting when there is no such link or it doesn't load as markdown
+- `--markdown-alternate`: with `--dump markdown`, when the page links a markdown version of itself (`<link rel="alternate" type="text/markdown">`), dump that file instead of converting the page. Falls back to converting when there is no such link or it doesn't load as markdown. Not with `--dump-selector`
 - `--inject-script` / `--inject-script-file` — JavaScript to run as the document's `<head>` is parsed, before any page script runs. Repeatable; runs in CLI order
 - `--terminate-ms` — Hard deadline in milliseconds; forcibly terminates JS execution after this time (unlike `--wait-ms`, which only stops waiting)
 
@@ -267,7 +267,7 @@ Options:
 - `--disable-metrics` — Disable the `/metrics` Prometheus endpoint
 - `--advertise-host` — Host to advertise in e.g. the `/json/version` response, useful when `--host` is `0.0.0.0`. It is also the one hostname, besides IP literals and `localhost`, that any request, WebSocket upgrades included, accepts in its `Host` header (e.g. a Docker service name); any other name gets a 403 and the log line `rejected request host`
 - `--remote-allow-origins <origin>`: accept this `Origin` header (or `*` for any) on CDP and BiDi WebSocket upgrades. Repeatable. By default an upgrade that sends an `Origin` header gets a 403 and the log line `rejected websocket origin`; upgrades without one are always accepted
-- `--unix-socket <path>`: listen on this absolute Unix-domain socket path (mode 0600) instead of TCP. Can't be combined with `--host`, `--port` or `--advertise-host`
+- `--unix-socket <path>`: listen on this absolute Unix-domain socket path, without `:` (mode 0600), instead of TCP. Can't be combined with `--host`, `--port` or `--advertise-host`
 
 Flags shared by every command are in Common Options below; the [serve command guide](https://lightpanda.io/docs/run-locally/commands/serve) is the complete reference.
 
@@ -342,7 +342,7 @@ Lightpanda exposes a custom `LP` domain via CDP with agent-optimized methods not
 - `LP.getContentSignal` — Read the current host's advisory `Content-Signal` robots.txt preferences ([contentsignals.org](https://contentsignals.org)). `available` is false unless `--obey-robots` populated the store.
 - `LP.handleJavaScriptDialog` — Pre-arm the response (`accept`, optional `promptText`) for the *next* `window.alert`/`confirm`/`prompt`. Lightpanda auto-dismisses dialogs headlessly, so this must be sent *before* the JS that opens the dialog, not reactively like standard CDP's `Page.handleJavaScriptDialog`.
 - `LP.configureCDP` — Toggle CDP compatibility behaviors. Params: `disableSetCacheDisabled`, `obeyRobots`, `httpVersion` (`auto`/`1.1`) (each optional)
-- `LP.configureLoading` — Toggle iframe, worker, external-stylesheet, image, and beacon loading per session. Params: `subFrame`, `worker`, `externalStylesheets`, `images`, `beacon` (each optional)
+- `LP.configureLoading` — Toggle iframe, worker, external-stylesheet, image, beacon, and audio/video loading per session. Params: `subFrame`, `worker`, `externalStylesheets`, `images`, `beacon`, `media` (each optional)
 - `LP.version` — Return the running Lightpanda version
 
 **Downloads:**
@@ -417,11 +417,11 @@ Accepted by every command (`fetch`, `serve`, `mcp`, `agent`, `run`), not only wh
 - `--http-cache-dir <path>`: directory used as a filesystem cache for network resources (RFC 9111 revalidation). Omitting it disables caching.
 - `--adblock-lists <file>`: EasyList-syntax filter files; blocked requests fail before they leave, matched on URL, resource type, party and `$domain=`. Repeatable.
 - `--block-urls "<pattern>"`: block URLs matching a case-insensitive `*`-wildcard pattern. Repeatable.
-- `--load-resources <type>`: sub-resources to actually request (`beacon`, `iframe`, `image`, `stylesheet`, `worker`; `none` requests none). Repeatable. Nothing is requested by default, except that `mcp` and `agent` load external stylesheets so visibility checks see the CSS; passing the flag replaces that default.
+- `--load-resources <type>`: sub-resources to actually request (`beacon`, `iframe`, `image`, `media`, `stylesheet`, `worker`; `none` requests none). Repeatable. Nothing is requested by default, except that `mcp` and `agent` load external stylesheets so visibility checks see the CSS; passing the flag replaces that default.
 
 **State:**
-- `--cookie <file>`: load cookies at startup, from a JSON array in the CDP/Puppeteer format or a Netscape `cookies.txt` (`serve`, `fetch`, `mcp` and `agent`).
-- `--cookie-jar <file>`: write the cookies to a JSON file on exit (`fetch`, `mcp` and `agent`), or when a CDP browser context closes (`serve`; with several clients, the last to close wins). `run` ignores both flags.
+- `--cookie <file>`: load cookies at startup, from a JSON array in the CDP/Puppeteer format or a Netscape `cookies.txt` (`serve`, `fetch`, `mcp` and `agent`; `mcp` loads them into its default session only).
+- `--cookie-jar <file>`: write the cookies to a JSON file on exit (`fetch`, `mcp` and `agent`; `mcp` saves its default session only), or when a CDP browser context closes (`serve`; with several clients, the last to close wins). `run` ignores both flags.
 
 **Security:** `--block-private-networks`: block HTTP requests to private/internal IP addresses after DNS resolution. Defaults to false.
 
