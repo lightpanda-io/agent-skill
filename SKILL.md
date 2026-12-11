@@ -228,7 +228,7 @@ lightpanda fetch --dump markdown --wait-until networkidle https://example.com
 - `--dump-selector`: Dump only the first element matching a CSS selector; fails if nothing matches
 - `--dump-max-bytes`: Soft cap on the dumped `html` or `markdown`; a `[truncated]` marker is appended
 - `--json` — Print fetch status as JSON instead of/alongside the dump; required when fetching multiple URLs
-- `--markdown-alternate`: with `--dump markdown`, when the page links a markdown version of itself (`<link rel="alternate" type="text/markdown">`), dump that file instead of converting the page. Falls back to converting when there is no such link or it doesn't load as markdown
+- `--markdown-alternate`: with `--dump markdown`, when the page links a markdown version of itself (`<link rel="alternate" type="text/markdown">`), dump that file instead of converting the page. Falls back to converting when there is no such link or it doesn't load as markdown. Not with `--dump-selector`
 - `--inject-script` / `--inject-script-file` — JavaScript to run as the document's `<head>` is parsed, before any page script runs. Repeatable; runs in CLI order
 - `--terminate-ms` — Hard deadline in milliseconds; forcibly terminates JS execution after this time (unlike `--wait-ms`, which only stops waiting)
 
@@ -267,7 +267,7 @@ Options:
 - `--disable-metrics` — Disable the `/metrics` Prometheus endpoint
 - `--advertise-host` — Host to advertise in e.g. the `/json/version` response, useful when `--host` is `0.0.0.0`. It is also the one hostname, besides IP literals and `localhost`, that any request, WebSocket upgrades included, accepts in its `Host` header (e.g. a Docker service name); any other name gets a 403 and the log line `rejected request host`
 - `--remote-allow-origins <origin>`: accept this `Origin` header (or `*` for any) on CDP and BiDi WebSocket upgrades. Repeatable. By default an upgrade that sends an `Origin` header gets a 403 and the log line `rejected websocket origin`; upgrades without one are always accepted
-- `--unix-socket <path>`: listen on this absolute Unix-domain socket path (mode 0600) instead of TCP. Can't be combined with `--host`, `--port` or `--advertise-host`
+- `--unix-socket <path>`: listen on this absolute Unix-domain socket path, without `:` (mode 0600), instead of TCP. Can't be combined with `--host`, `--port` or `--advertise-host`
 
 Flags shared by every command are in Common Options below; the [serve command guide](https://lightpanda.io/docs/run-locally/commands/serve) is the complete reference.
 
@@ -420,8 +420,8 @@ Accepted by every command (`fetch`, `serve`, `mcp`, `agent`, `run`), not only wh
 - `--load-resources <type>`: sub-resources to actually request (`beacon`, `iframe`, `image`, `media`, `stylesheet`, `worker`; `none` requests none). Repeatable. Nothing is requested by default, except that `mcp` and `agent` load external stylesheets so visibility checks see the CSS; passing the flag replaces that default.
 
 **State:**
-- `--cookie <file>`: load cookies at startup, from a JSON array in the CDP/Puppeteer format or a Netscape `cookies.txt` (`serve`, `fetch`, `mcp` and `agent`).
-- `--cookie-jar <file>`: write the cookies to a JSON file on exit (`fetch`, `mcp` and `agent`), or when a CDP browser context closes (`serve`; with several clients, the last to close wins). `run` ignores both flags.
+- `--cookie <file>`: load cookies at startup, from a JSON array in the CDP/Puppeteer format or a Netscape `cookies.txt` (`serve`, `fetch`, `mcp` and `agent`; `mcp` loads them into its default session only).
+- `--cookie-jar <file>`: write the cookies to a JSON file on exit (`fetch`, `mcp` and `agent`; `mcp` saves its default session only), or when a CDP browser context closes (`serve`; with several clients, the last to close wins). `run` ignores both flags.
 
 **Security:** `--block-private-networks`: block HTTP requests to private/internal IP addresses after DNS resolution. Defaults to false.
 
