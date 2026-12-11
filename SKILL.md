@@ -342,7 +342,7 @@ Lightpanda exposes a custom `LP` domain via CDP with agent-optimized methods not
 - `LP.getContentSignal` — Read the current host's advisory `Content-Signal` robots.txt preferences ([contentsignals.org](https://contentsignals.org)). `available` is false unless `--obey-robots` populated the store.
 - `LP.handleJavaScriptDialog` — Pre-arm the response (`accept`, optional `promptText`) for the *next* `window.alert`/`confirm`/`prompt`. Lightpanda auto-dismisses dialogs headlessly, so this must be sent *before* the JS that opens the dialog, not reactively like standard CDP's `Page.handleJavaScriptDialog`.
 - `LP.configureCDP` — Toggle CDP compatibility behaviors. Params: `disableSetCacheDisabled`, `obeyRobots`, `httpVersion` (`auto`/`1.1`) (each optional)
-- `LP.configureLoading` — Toggle iframe, worker, external-stylesheet, image, and beacon loading per session. Params: `subFrame`, `worker`, `externalStylesheets`, `images`, `beacon` (each optional)
+- `LP.configureLoading` — Toggle iframe, worker, external-stylesheet, image, beacon, and audio/video loading per session. Params: `subFrame`, `worker`, `externalStylesheets`, `images`, `beacon`, `media` (each optional)
 - `LP.version` — Return the running Lightpanda version
 
 **Downloads:**
@@ -417,7 +417,7 @@ Accepted by every command (`fetch`, `serve`, `mcp`, `agent`, `run`), not only wh
 - `--http-cache-dir <path>`: directory used as a filesystem cache for network resources (RFC 9111 revalidation). Omitting it disables caching.
 - `--adblock-lists <file>`: EasyList-syntax filter files; blocked requests fail before they leave, matched on URL, resource type, party and `$domain=`. Repeatable.
 - `--block-urls "<pattern>"`: block URLs matching a case-insensitive `*`-wildcard pattern. Repeatable.
-- `--load-resources <type>`: sub-resources to actually request (`beacon`, `iframe`, `image`, `stylesheet`, `worker`; `none` requests none). Repeatable. Nothing is requested by default, except that `mcp` and `agent` load external stylesheets so visibility checks see the CSS; passing the flag replaces that default.
+- `--load-resources <type>`: sub-resources to actually request (`beacon`, `iframe`, `image`, `media`, `stylesheet`, `worker`; `none` requests none). Repeatable. Nothing is requested by default, except that `mcp` and `agent` load external stylesheets so visibility checks see the CSS; passing the flag replaces that default.
 
 **State:**
 - `--cookie <file>`: load cookies at startup, from a JSON array in the CDP/Puppeteer format or a Netscape `cookies.txt` (`serve`, `fetch`, `mcp` and `agent`).
