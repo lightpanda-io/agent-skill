@@ -430,10 +430,10 @@ When and why to use each, see Best Practices below.
 ## Important Notes
 
 * For web searches, use the `search` tool instead of Google. Google blocks Lightpanda due to browser fingerprinting.
-* **Check the status in `goto`'s response.** A navigation can succeed without loading the requested content:
+* **Check the status in `goto`'s response.** A page can arrive without being the requested content:
   - `Navigated. HTTP <status>.` (e.g. `Navigated. HTTP 200 OK.`): the page loaded.
-  - "HTTP <status>: this is likely an error or rate-limit page, not the requested content.": the server answered with a 4xx or 5xx page (MCP and agent mode).
-  - "Blocked by a <kind> bot challenge (HTTP <status>): this is not the requested content.": a bot challenge page (MCP and agent mode).
+  - "HTTP <status>: this is likely an error or rate-limit page, not the requested content.": the server answered with a 4xx or 5xx page (MCP and agent mode). Over MCP the result is an error (`isError: true`, error code `http_error`).
+  - "Blocked by a <kind> bot challenge (HTTP <status>): this is not the requested content.": a bot challenge page (MCP and agent mode). Over MCP the result is an error (`isError: true`, error code `blocked`).
   - "Navigation started (HTTP <status>) but the page did not finish loading before the timeout.": the server answered but the page didn't finish loading; it may still be usable.
   - Notes can precede the response, one sentence per thing the page lacks; reads of that page miss the content they name (MCP and agent mode):
     - "The page asked for WebGL, which Lightpanda does not provide: anything it renders that way is missing."
@@ -441,7 +441,8 @@ When and why to use each, see Best Practices below.
     - "<n> of the page's own request(s) were refused with HTTP 403/429, likely bot detection or rate limiting: content they load is missing."
     - "A <kind> bot challenge blocked some of the page's own requests: content they load is missing." (replaces the 403/429 note)
 
-  `goto` fails only when no page arrived: a DNS or connection error (e.g. `CouldntResolveHost`), or `NavigationTimeout: no response arrived before the timeout, so the page is empty.`
+  Otherwise `goto` fails when no page arrived: a DNS or connection error (e.g. `CouldntResolveHost`), or `NavigationTimeout: no response arrived before the timeout, so the page is empty.`
+* **A failed MCP call is a result, not a protocol error.** It comes back with `isError: true`, bad arguments included, and `_meta["io.lightpanda/errorCode"]` names the failure (`node_not_found`, `invalid_selector`, `invalid_params`, `timeout`, `http_error`, `blocked`, ...; `tool_error` when nothing more precise applies). Read the text and correct the call.
 * **CDP connection limits:** Up to 16 simultaneous CDP connections per process by default (tune with `--cdp-max-connections`). Each connection supports 1 context and up to 16 pages, which share the context's cookies and storage. A second `Target.createBrowserContext` fails with "Cannot have more than one browser context at a time"; a 17th page fails with "Cannot have more than 16 targets at a time". For more parallelism than that, start multiple processes on different ports — Lightpanda starts instantly, so this is fast.
 * **CDP state management:** The browser resets all state on CDP connection close. Keep the WebSocket connection open throughout a session. On each connection, always create a new context and page, and close both when done.
 * The MCP server handles connection management automatically — these CDP limits don't apply when using MCP tools.
