@@ -167,7 +167,7 @@ An action that opens a new window, e.g. a `target=_blank` click, adds "Opened a 
 **State and debugging:**
 - `getUrl` — Get the URL currently loaded in the browser
 - `getCookies` — Get cookies for the current page's host, another `url`, or `all`
-- `getEnv` — Read an `LP_*` environment variable, or list the set `LP_*` names
+- `getEnv` — List the `LP_*` environment variables that are set, or with `name` say whether one is set; it never returns a value
 - `consoleLogs` — Get buffered console.log/warn/error messages, then clear the buffer
 - `popups`: list the windows the page opened (`window.open` or `target=_blank`), main page first; `follow` an id to make that window current, or the main page's id to switch back
 
