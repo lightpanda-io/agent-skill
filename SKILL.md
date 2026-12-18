@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "Linux and macOS only (Windows via WSL2). Installs its own binary via scripts/install.sh — not run automatically by the plugin installer, so run it once before first use."
 allowed-tools: Bash(bash ${CLAUDE_SKILL_DIR}/scripts/install.sh), Bash(command -v lightpanda), Bash(lightpanda *)
 metadata:
-  version: "2.1.9"
+  version: "2.1.10"
   author: Lightpanda
   source: "https://github.com/lightpanda-io/agent-skill"
   homepage: "https://github.com/lightpanda-io/agent-skill"
@@ -124,7 +124,7 @@ Where both `selector` and `backendNodeId` are accepted, either locates the targe
 **Navigation & search:**
 - `goto` — Navigate to a URL and load the page
 - `download` — Fetch a URL with the session's cookies into a file, for a PDF, spreadsheet or archive. Nothing is saved unless the status is 200-203; needs a loaded page
-- `search` — Run a web search and return results as markdown: a numbered list of `{title, url, snippet}`. Tries Brave, Tavily, Exa, then Keenable in order, each when its API key (`BRAVE_API_KEY`, `TAVILY_API_KEY`, `EXA_API_KEY` or `KEENABLE_API_KEY`) is set; Keenable also works without a key through its public endpoint (rate-limited per client IP); `--block-urls` applies: results whose URL matches are dropped, and a query that matches returns `No results.`
+- `search` — Run a web search and return results as markdown: a numbered list of `{title, url, snippet}`. Tries Brave, Tavily, Exa, Parallel, then Keenable in order, each when its API key (`BRAVE_API_KEY`, `TAVILY_API_KEY`, `EXA_API_KEY`, `PARALLEL_API_KEY` or `KEENABLE_API_KEY`) is set; Keenable also works without a key through its public endpoint (rate-limited per client IP); `--block-urls` applies: results whose URL matches are dropped, and a query that matches returns `No results.`
 
 **Reading the page** (all accept an optional `url` to navigate first, saving a separate `goto` call):
 A `url` already loaded (current or originally requested) is read without reloading; if a redirect or in-page navigation moved the page, the result opens with "The page is at <current>, not <url>: ..." (use `goto` to reload).
@@ -167,7 +167,7 @@ An action that opens a new window, e.g. a `target=_blank` click, adds "Opened a 
 **State and debugging:**
 - `getUrl` — Get the URL currently loaded in the browser
 - `getCookies` — Get cookies for the current page's host, another `url`, or `all`
-- `getEnv` — Read an `LP_*` environment variable, or list the set `LP_*` names
+- `getEnv` — List the `LP_*` environment variables that are set, or with `name` say whether one is set; it never returns a value
 - `consoleLogs` — Get buffered console.log/warn/error messages, then clear the buffer
 - `popups`: list the windows the page opened (`window.open` or `target=_blank`), main page first; `follow` an id to make that window current, or the main page's id to switch back
 
@@ -369,6 +369,8 @@ await client.send('LP.clickNode', { backendNodeId });
 
 Dialogs don't block, so the standard BiDi `browsingContext.handleUserPrompt` always fails with `no such alert`. Send the extension command `lp:browsingContext.handleUserPrompt` (same params: `context`, `accept`, `userText`) *before* the action that opens the dialog; the next dialog uses that answer.
 
+The other `lp:browsingContext` commands mirror the `LP` CDP domain. Each takes `context`, and `node` (`{ sharedId }`) or `selector` picks a node: `lp:browsingContext.dump` (`format` required: `html`, `markdown`, `png` or `pdf`; `strip`, `maxBytes`, `withFrames`), `lp:browsingContext.getSemanticTree` (`format`: `json` or `text`; `prune`, `interactiveOnly`, `maxDepth`), `lp:browsingContext.getNodeDetails` (`node` or `selector` required) and `lp:browsingContext.getStructuredData` (`context` only).
+
 ## Lightpanda Cloud
 
 Hosted Lightpanda, no local binary: use it when the agent can't install software or keep a process running, or needs managed proxies. Get a token at [console.lightpanda.io](https://console.lightpanda.io/signup), pick the `euwest` or `uswest` region, then connect:
@@ -430,10 +432,10 @@ When and why to use each, see Best Practices below.
 ## Important Notes
 
 * For web searches, use the `search` tool instead of Google. Google blocks Lightpanda due to browser fingerprinting.
-* **Check the status in `goto`'s response.** A navigation can succeed without loading the requested content:
+* **Check the status in `goto`'s response.** A page can arrive without being the requested content:
   - `Navigated. HTTP <status>.` (e.g. `Navigated. HTTP 200 OK.`): the page loaded.
-  - "HTTP <status>: this is likely an error or rate-limit page, not the requested content.": the server answered with a 4xx or 5xx page (MCP and agent mode).
-  - "Blocked by a <kind> bot challenge (HTTP <status>): this is not the requested content.": a bot challenge page (MCP and agent mode).
+  - "HTTP <status>: this is likely an error or rate-limit page, not the requested content.": the server answered with a 4xx or 5xx page (MCP and agent mode). Over MCP the result is an error (`isError: true`, error code `http_error`).
+  - "Blocked by a <kind> bot challenge (HTTP <status>): this is not the requested content.": a bot challenge page (MCP and agent mode). Over MCP the result is an error (`isError: true`, error code `blocked`).
   - "Navigation started (HTTP <status>) but the page did not finish loading before the timeout.": the server answered but the page didn't finish loading; it may still be usable.
   - Notes can precede the response, one sentence per thing the page lacks; reads of that page miss the content they name (MCP and agent mode):
     - "The page asked for WebGL, which Lightpanda does not provide: anything it renders that way is missing."
@@ -441,8 +443,9 @@ When and why to use each, see Best Practices below.
     - "<n> of the page's own request(s) were refused with HTTP 403/429, likely bot detection or rate limiting: content they load is missing."
     - "A <kind> bot challenge blocked some of the page's own requests: content they load is missing." (replaces the 403/429 note)
 
-  `goto` fails only when no page arrived: a DNS or connection error (e.g. `CouldntResolveHost`), or `NavigationTimeout: no response arrived before the timeout, so the page is empty.`
-* **CDP connection limits:** Up to 16 simultaneous CDP connections per process by default (tune with `--cdp-max-connections`). Each connection supports 1 context and up to 16 pages, which share the context's cookies and storage. A second `Target.createBrowserContext` fails with "Cannot have more than one browser context at a time"; a 17th page fails with "Cannot have more than 16 targets at a time". For more parallelism than that, start multiple processes on different ports — Lightpanda starts instantly, so this is fast.
+  Otherwise `goto` fails when no page arrived: a DNS or connection error (e.g. `CouldntResolveHost`), or `NavigationTimeout: no response arrived before the timeout, so the page is empty.`
+* **A failed MCP call is a result, not a protocol error.** It comes back with `isError: true`, bad arguments included, and `_meta["io.lightpanda/errorCode"]` names the failure (`node_not_found`, `invalid_selector`, `invalid_params`, `timeout`, `http_error`, `blocked`, ...; `tool_error` when nothing more precise applies). Read the text and correct the call.
+* **CDP connection limits:** Up to 16 simultaneous CDP connections per process by default (tune with `--cdp-max-connections`). Each connection supports 1 context and up to 32 pages, which share the context's cookies and storage. A second `Target.createBrowserContext` fails with "Cannot have more than one browser context at a time"; a 33rd page fails with "Cannot have more than 32 targets at a time". For more parallelism than that, start multiple processes on different ports — Lightpanda starts instantly, so this is fast.
 * **CDP state management:** The browser resets all state on CDP connection close. Keep the WebSocket connection open throughout a session. On each connection, always create a new context and page, and close both when done.
 * The MCP server handles connection management automatically — these CDP limits don't apply when using MCP tools.
 * To report an issue, open a GitHub issue at https://github.com/lightpanda-io/browser/issues including:
