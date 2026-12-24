@@ -5,7 +5,7 @@ license: Apache-2.0
 compatibility: "Linux and macOS only (Windows via WSL2). Installs its own binary via scripts/install.sh — not run automatically by the plugin installer, so run it once before first use."
 allowed-tools: Bash(bash ${CLAUDE_SKILL_DIR}/scripts/install.sh), Bash(command -v lightpanda), Bash(lightpanda *)
 metadata:
-  version: "2.1.10"
+  version: "2.1.11"
   author: Lightpanda
   source: "https://github.com/lightpanda-io/agent-skill"
   homepage: "https://github.com/lightpanda-io/agent-skill"
@@ -122,7 +122,7 @@ Add to your MCP client configuration:
 Where both `selector` and `backendNodeId` are accepted, either locates the target element — `selector` is preferred for reproducibility (e.g. in a saved script), `backendNodeId` comes from a prior `tree` or `findElement` call. Selectors are plain CSS only: Playwright-style prefixes (`text=`, `role=`, `xpath=`) fail with `InvalidSelector`; use `findElement(role, name)` for text or role lookups.
 
 **Navigation & search:**
-- `goto` — Navigate to a URL and load the page
+- `goto` — Navigate to a URL and load the page; a relative URL (`/path`, `?q=1`, `#section`) resolves against the current page
 - `download` — Fetch a URL with the session's cookies into a file, for a PDF, spreadsheet or archive. Nothing is saved unless the status is 200-203; needs a loaded page
 - `search` — Run a web search and return results as markdown: a numbered list of `{title, url, snippet}`. Tries Brave, Tavily, Exa, Parallel, then Keenable in order, each when its API key (`BRAVE_API_KEY`, `TAVILY_API_KEY`, `EXA_API_KEY`, `PARALLEL_API_KEY` or `KEENABLE_API_KEY`) is set; Keenable also works without a key through its public endpoint (rate-limited per client IP); `--block-urls` applies: results whose URL matches are dropped, and a query that matches returns `No results.`
 
@@ -140,7 +140,7 @@ A `url` already loaded (current or originally requested) is read without reloadi
 - `detectForms` — Detect forms with their field structure and types
 
 **Data extraction and scripting:**
-- `extract` — Extract structured data using a schema mapping output field names to CSS-selector specs
+- `extract` — Extract structured data using a schema mapping output field names to CSS-selector specs; pass `url` to navigate first
 - `evaluate` — Execute JavaScript in the page context; a bare trailing expression yields its value, and top-level `await`/`return` are supported
 - `classify` — Answer questions about the page, or pick a category, e.g. presets like `isCaptcha`, `isLoginWall`, `isPaywall`
 
@@ -166,7 +166,8 @@ An action that opens a new window, e.g. a `target=_blank` click, adds "Opened a 
 
 **State and debugging:**
 - `getUrl` — Get the URL currently loaded in the browser
-- `getCookies` — Get cookies for the current page's host, another `url`, or `all`
+- `getCookies` — Get cookies for the current page's host, another `url`, or `all`, as a JSON array `setCookies` takes back
+- `setCookies` — Add cookies to the session, e.g. to restore a login saved with `getCookies`; no page needed
 - `getEnv` — List the `LP_*` environment variables that are set, or with `name` say whether one is set; it never returns a value
 - `consoleLogs` — Get buffered console.log/warn/error messages, then clear the buffer
 - `popups`: list the windows the page opened (`window.open` or `target=_blank`), main page first; `follow` an id to make that window current, or the main page's id to switch back
@@ -369,7 +370,7 @@ await client.send('LP.clickNode', { backendNodeId });
 
 Dialogs don't block, so the standard BiDi `browsingContext.handleUserPrompt` always fails with `no such alert`. Send the extension command `lp:browsingContext.handleUserPrompt` (same params: `context`, `accept`, `userText`) *before* the action that opens the dialog; the next dialog uses that answer.
 
-The other `lp:browsingContext` commands mirror the `LP` CDP domain. Each takes `context`, and `node` (`{ sharedId }`) or `selector` picks a node: `lp:browsingContext.dump` (`format` required: `html`, `markdown`, `png` or `pdf`; `strip`, `maxBytes`, `withFrames`), `lp:browsingContext.getSemanticTree` (`format`: `json` or `text`; `prune`, `interactiveOnly`, `maxDepth`), `lp:browsingContext.getNodeDetails` (`node` or `selector` required) and `lp:browsingContext.getStructuredData` (`context` only).
+The other `lp:browsingContext` commands mirror the `LP` CDP domain. Each takes `context`, and `node` (`{ sharedId }`) or `selector` picks a node: `lp:browsingContext.dump` (`format` required: `html`, `markdown`, `png` or `pdf`; `strip`, `maxBytes`, `withFrames`), `lp:browsingContext.getSemanticTree` (`format`: `json` or `text`; `prune`, `interactiveOnly`, `maxDepth`), `lp:browsingContext.getNodeDetails` (`node` or `selector` required) and `lp:browsingContext.getStructuredData` (`context` only). `lp:network.getContentSignal` is the BiDi version of `LP.getContentSignal`: it takes `url` instead of `context`, and `available` is false unless `--obey-robots` is set.
 
 ## Lightpanda Cloud
 
@@ -434,6 +435,7 @@ When and why to use each, see Best Practices below.
 * For web searches, use the `search` tool instead of Google. Google blocks Lightpanda due to browser fingerprinting.
 * **Check the status in `goto`'s response.** A page can arrive without being the requested content:
   - `Navigated. HTTP <status>.` (e.g. `Navigated. HTTP 200 OK.`): the page loaded.
+  - `Navigated within the page.`: the URL only changed the fragment, so the page was not reloaded.
   - "HTTP <status>: this is likely an error or rate-limit page, not the requested content.": the server answered with a 4xx or 5xx page (MCP and agent mode). Over MCP the result is an error (`isError: true`, error code `http_error`).
   - "Blocked by a <kind> bot challenge (HTTP <status>): this is not the requested content.": a bot challenge page (MCP and agent mode). Over MCP the result is an error (`isError: true`, error code `blocked`).
   - "Navigation started (HTTP <status>) but the page did not finish loading before the timeout.": the server answered but the page didn't finish loading; it may still be usable.
