@@ -140,7 +140,7 @@ A `url` already loaded (current or originally requested) is read without reloadi
 - `detectForms` — Detect forms with their field structure and types
 
 **Data extraction and scripting:**
-- `extract` — Extract structured data using a schema mapping output field names to CSS-selector specs
+- `extract` — Extract structured data using a schema mapping output field names to CSS-selector specs; pass `url` to navigate first
 - `evaluate` — Execute JavaScript in the page context; a bare trailing expression yields its value, and top-level `await`/`return` are supported
 - `classify` — Answer questions about the page, or pick a category, e.g. presets like `isCaptcha`, `isLoginWall`, `isPaywall`
 
