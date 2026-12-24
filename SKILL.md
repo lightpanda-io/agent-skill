@@ -122,7 +122,7 @@ Add to your MCP client configuration:
 Where both `selector` and `backendNodeId` are accepted, either locates the target element — `selector` is preferred for reproducibility (e.g. in a saved script), `backendNodeId` comes from a prior `tree` or `findElement` call. Selectors are plain CSS only: Playwright-style prefixes (`text=`, `role=`, `xpath=`) fail with `InvalidSelector`; use `findElement(role, name)` for text or role lookups.
 
 **Navigation & search:**
-- `goto` — Navigate to a URL and load the page
+- `goto` — Navigate to a URL and load the page; a relative URL (`/path`, `?q=1`, `#section`) resolves against the current page
 - `download` — Fetch a URL with the session's cookies into a file, for a PDF, spreadsheet or archive. Nothing is saved unless the status is 200-203; needs a loaded page
 - `search` — Run a web search and return results as markdown: a numbered list of `{title, url, snippet}`. Tries Brave, Tavily, Exa, Parallel, then Keenable in order, each when its API key (`BRAVE_API_KEY`, `TAVILY_API_KEY`, `EXA_API_KEY`, `PARALLEL_API_KEY` or `KEENABLE_API_KEY`) is set; Keenable also works without a key through its public endpoint (rate-limited per client IP); `--block-urls` applies: results whose URL matches are dropped, and a query that matches returns `No results.`
 
@@ -434,6 +434,7 @@ When and why to use each, see Best Practices below.
 * For web searches, use the `search` tool instead of Google. Google blocks Lightpanda due to browser fingerprinting.
 * **Check the status in `goto`'s response.** A page can arrive without being the requested content:
   - `Navigated. HTTP <status>.` (e.g. `Navigated. HTTP 200 OK.`): the page loaded.
+  - `Navigated within the page.`: the URL only changed the fragment, so the page was not reloaded.
   - "HTTP <status>: this is likely an error or rate-limit page, not the requested content.": the server answered with a 4xx or 5xx page (MCP and agent mode). Over MCP the result is an error (`isError: true`, error code `http_error`).
   - "Blocked by a <kind> bot challenge (HTTP <status>): this is not the requested content.": a bot challenge page (MCP and agent mode). Over MCP the result is an error (`isError: true`, error code `blocked`).
   - "Navigation started (HTTP <status>) but the page did not finish loading before the timeout.": the server answered but the page didn't finish loading; it may still be usable.
