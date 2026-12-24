@@ -370,7 +370,7 @@ await client.send('LP.clickNode', { backendNodeId });
 
 Dialogs don't block, so the standard BiDi `browsingContext.handleUserPrompt` always fails with `no such alert`. Send the extension command `lp:browsingContext.handleUserPrompt` (same params: `context`, `accept`, `userText`) *before* the action that opens the dialog; the next dialog uses that answer.
 
-The other `lp:browsingContext` commands mirror the `LP` CDP domain. Each takes `context`, and `node` (`{ sharedId }`) or `selector` picks a node: `lp:browsingContext.dump` (`format` required: `html`, `markdown`, `png` or `pdf`; `strip`, `maxBytes`, `withFrames`), `lp:browsingContext.getSemanticTree` (`format`: `json` or `text`; `prune`, `interactiveOnly`, `maxDepth`), `lp:browsingContext.getNodeDetails` (`node` or `selector` required) and `lp:browsingContext.getStructuredData` (`context` only).
+The other `lp:browsingContext` commands mirror the `LP` CDP domain. Each takes `context`, and `node` (`{ sharedId }`) or `selector` picks a node: `lp:browsingContext.dump` (`format` required: `html`, `markdown`, `png` or `pdf`; `strip`, `maxBytes`, `withFrames`), `lp:browsingContext.getSemanticTree` (`format`: `json` or `text`; `prune`, `interactiveOnly`, `maxDepth`), `lp:browsingContext.getNodeDetails` (`node` or `selector` required) and `lp:browsingContext.getStructuredData` (`context` only). `lp:network.getContentSignal` is the BiDi version of `LP.getContentSignal`: it takes `url` instead of `context`, and `available` is false unless `--obey-robots` is set.
 
 ## Lightpanda Cloud
 
